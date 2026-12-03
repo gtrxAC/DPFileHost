@@ -1,5 +1,7 @@
 'use strict';
 
+require('dotenv').config();
+
 const path = require('node:path');
 
 const rootDir = path.resolve(__dirname, '..');
