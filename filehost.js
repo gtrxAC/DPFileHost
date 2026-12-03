@@ -1,335 +1,493 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+
 const express = require('express');
-const fs = require('fs');
-const multer = require('multer');
-const path = require('path');
-const crypto = require('crypto').webcrypto;
-const jadmaker2 = require('./jadmaker2');
-const permissions = require('./permissions.json');
 
-function getHost(req, res, next) {
-    res.locals.host = req.get('host');  // you can replace this with your own domain if necessary
+const defaultConfig = require('./lib/config');
+const { HttpError, notFound } = require('./lib/errors');
+const { extensionFromFilename, sanitizeFilename } = require('./lib/filename');
+const ids = require('./lib/ids');
+const mime = require('./lib/mime');
+const permissions = require('./lib/permissions');
+const { generateJad, jadDownloadName } = require('./lib/jad');
+const { sendStoredFile, sendDataDownload } = require('./lib/download');
+const { createUploader, prepareTempDir, processUpload, removeTempDir } = require('./lib/uploads');
+const { utcExpiryLabel } = require('./lib/views');
+
+const JAD_MIME = 'text/vnd.sun.j2me.app-descriptor';
+const SAFE_EXTENSION = /^[a-z0-9]{1,12}$/i;
+
+function getBaseUrl(req, config) {
+  if (config.baseUrl) return config.baseUrl;
+
+  const protocol = req.protocol === 'https' ? 'https' : 'http';
+  let host = req.get('host') || 'localhost';
+
+  if (
+    host.length > 255 ||
+    !/^[a-z0-9.\-:[\]]+$/i.test(host) ||
+    /[\s<>"']/.test(host)
+  ) {
+    host = 'localhost';
+  }
+
+  return protocol + '://' + host;
+}
+
+function safeExtension(originalName) {
+  const extension = extensionFromFilename(originalName);
+  return SAFE_EXTENSION.test(extension) ? extension.toLowerCase() : '';
+}
+
+function buildFileView(record, baseUrl) {
+  const extension = safeExtension(record.originalName);
+  const downloadUrl = baseUrl + '/' + record.id;
+  const isJar = extension === 'jar';
+  const isJad = extension === 'jad';
+
+  return {
+    record,
+    downloadUrl,
+    jarUrl: baseUrl + '/' + record.id + '.jar',
+    jadUrl: baseUrl + '/' + record.id + '.jad',
+    sjadUrl: baseUrl + '/' + record.id + '.sjad',
+    pageUrl: baseUrl + '/' + record.id + '/d',
+    isJar,
+    isJad,
+  };
+}
+
+function loadActiveFile(db, config, id) {
+  const record = db.getFile(id);
+  if (!record) return null;
+
+  if (record.expiresAt <= Date.now()) {
+    try {
+      db.deleteFile(record.id);
+    } catch {
+      // The row will be retried by the cleanup timer if deletion fails.
+    }
+    fs.rm(path.join(config.uploadDir, record.id), { force: true }, () => {});
+    return null;
+  }
+
+  const filePath = path.join(config.uploadDir, record.id);
+  if (!fs.existsSync(filePath)) {
+    try {
+      db.deleteFile(record.id);
+    } catch {
+      // Ignore; the file is gone either way.
+    }
+    return null;
+  }
+
+  return { record, filePath };
+}
+
+function statusTitle(status) {
+  switch (status) {
+    case 400:
+      return 'Bad request';
+    case 404:
+      return 'File not found';
+    case 413:
+      return 'Upload too large';
+    case 422:
+      return 'Invalid JAR file';
+    case 429:
+      return 'Upload limit reached';
+    case 503:
+      return 'Service unavailable';
+    default:
+      return 'Something went wrong';
+  }
+}
+
+function defaultSuggestions(status) {
+  switch (status) {
+    case 400:
+    case 413: 
+      // These do not need suggestions, as the error message is already
+      // explanative enough for 413 (too large) and the error code 400 can
+      // happen for many unrelated reasons
+      return [];
+
+    case 404:
+      return [
+        'Check that the file ID in the link is correct.',
+        'The file may have expired. Upload it again to get a new link.',
+      ];
+    case 422:
+      return [
+        'Check that the uploaded file is really a JAR and has a valid manifest.',
+        'Try downloading the JAR directly, or upload a different build of the app.',
+      ];
+    case 429:
+      return [
+        'Wait for the current upload window to pass, then try again.',
+        'Upload a smaller file to stay within the 50 MB per hour limit.',
+      ];
+    case 503:
+      return [
+        'Try again later, or use the regular JAD or JAR download instead.',
+      ];
+    default:
+      return [
+        'Try again in a moment.',
+        'If the problem continues, contact the person who runs this service.',
+      ];
+  }
+}
+
+function mapMulterError(error) {
+  if (!error || !error.code) return error;
+
+  if (error.code === 'TOTAL_TOO_LARGE' || error.code === 'LIMIT_FILE_SIZE') {
+    return new HttpError(413, 'The uploaded files are larger than the 10 MB total limit.');
+  }
+
+  if (
+    error.code === 'LIMIT_FILE_COUNT' ||
+    error.code === 'LIMIT_UNEXPECTED_FILE'
+  ) {
+    return new HttpError(400, 'Too many files were uploaded. The limit is 10 files at once.');
+  }
+
+  if (
+    error.code === 'LIMIT_FIELD_COUNT' ||
+    error.code === 'LIMIT_FIELD_SIZE' ||
+    error.code === 'LIMIT_FIELD_KEY'
+  ) {
+    return new HttpError(400, 'The upload form contained too many or overly large fields.');
+  }
+
+  if (error.code === 'LIMIT_PART_COUNT') {
+    return new HttpError(400, 'The upload contained too many parts.');
+  }
+
+  return error;
+}
+
+function createRouter(options) {
+  const db = options.db;
+  const config = options.config || defaultConfig;
+  const rateLimiter = options.rateLimiter;
+  const logger = options.logger || console;
+
+  const router = express.Router();
+  const upload = createUploader(config);
+
+  router.use((req, res, next) => {
+    res.locals.baseUrl = getBaseUrl(req, config);
     next();
-}
+  });
 
-const router = express.Router();
+  function reserveRateLimit(req, res, next) {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const contentLength = Number(req.get('content-length')) || 0;
+    const toReserve = contentLength > 0 ? Math.min(contentLength, config.maxTotalSize) : 0;
+    const result = rateLimiter.reserve(ip, toReserve);
 
-const rateLimits = new Map();
-
-const uploadDir = path.join(__dirname, 'uploads');
-try {
-    fs.mkdirSync(uploadDir);
-}
-catch (e) {}
-
-function permissionsAttributeFromBitfield(bitfield) {
-    let result = [];
-
-    Object.entries(permissions).forEach(([permKey, permValue], index) => {
-        if (index >= bitfield.length || bitfield[index] != "1") return;
-        result.concat(...permValue);
-    })
-
-    return result.join(", ");
-}
-
-function generateFileID() {
-    const t9KeyFirstLetters = ['a', 'd', 'g', 'j', 'm', 'p', 't', 'w'];
-    const existing = fs.readdirSync(uploadDir);
-    
-    let randArr = new Uint8Array(1);
-    while (true) {
-        let id = '';
-        let lastLetter = '';
-
-        // generate a 6-character ID where each letter is the first letter of a
-        // key on a T9 keypad, and the same letter cannot appear twice in a row
-        while (id.length < 6) {
-            crypto.getRandomValues(randArr);
-            const letter = t9KeyFirstLetters[randArr[0]%8];
-            if (letter == lastLetter) continue;
-
-            id += letter;
-            lastLetter = letter;
-        }
-
-        // check if any existing file has the same ID
-        const idCheck = new RegExp(`_${id}_\\d+$`, 'g');
-        if (existing.some(f => idCheck.test(f))) {
-            continue;
-        }
-        return id;
+    if (!result.ok) {
+      res.set('Retry-After', String(result.retryAfter));
+      next(
+        new HttpError(
+          429,
+          'You have reached the upload limit of 50 MB per hour. Please wait a while or upload a smaller file.',
+          { retryAfter: result.retryAfter }
+        )
+      );
+      return;
     }
-}
 
-function oneHourFromNow() {
-    const result = new Date();
-    result.setHours(result.getHours() + 1);
-    return result;
-}
+    req.rateIp = ip;
+    req.rateReserved = toReserve;
 
-// Cleanup expired files on startup and every 10 min
-function cleanup() {
-    const files = fs.readdirSync(uploadDir);
+    let settled = false;
+    req.settleRateLimit = function (actualBytes) {
+      if (settled) return;
+      settled = true;
 
-    files.forEach(f => {
-        const nameParts = f.split('_');
-        const expires = Number(nameParts[nameParts.length - 1]);
-        if (expires < Date.now()) fs.rm(uploadDir + "/" + f, () => {});
-    })
-}
-cleanup();
-setInterval(cleanup, 10*60*1000);
+      if (actualBytes === null || actualBytes === undefined) {
+        rateLimiter.release(ip, req.rateReserved);
+      } else {
+        rateLimiter.commit(ip, actualBytes);
+      }
+    };
 
-function getAppPermissionsBitfield(req) {
-    req.appPermissionsBitfield = "";
+    res.on('close', () => {
+      if (typeof req.settleRateLimit === 'function') req.settleRateLimit(null);
+    });
 
-    Object.entries(permissions).forEach(([permKey, permValue]) => {
-        req.appPermissionsBitfield += (req.body["perm_" + permKey] ? "1" : "0");
-    })
-}
-
-const storage = multer.diskStorage({
-    destination: uploadDir,
-
-    filename: (req, file, cb) => {
-        const filename = file.originalname + "_" +
-            generateFileID() + "_" +
-            getAppPermissionsBitfield(req) + "_" +
-            oneHourFromNow().getTime();
-
-        cb(null, filename);
-    }
-})
-
-// Upload fields (each permisssion category + file expiry time)
-const fieldNames = [
-    ...Object.keys(permissions).map(p => "perm_" + p),
-    "duration",
-];
-
-const fields = fieldNames.map(fieldName => ({
-    name: fieldName,
-    maxCount: 1
-}));
-
-// // and the file(s) that are being uploaded
-// fields.push({
-//     name: "file",
-//     maxCount: 10
-// });
-
-const upload = multer({
-    storage,
-
-    // Allow fields for each permission + the expiry time
-    limits: { fields: fieldNames.length }
-})
-// .fields(fields);
-.any();
-
-const multerFields = multer().fields(fields);
-
-router.post("/fh",
-    multerFields,
-    getAppPermissionsBitfield,
-    upload,
-    getHost,
-
-    // (err, req, res, next) => {
-    //     if (err.code == 'LIMIT_UNEXPECTED_FILE') {
-    //         res.status(400).send("The amount of uploaded files exceeds the limit of 10 files at a time.");
-    //     } else {
-    //         console.log(err.code);
-    //         next(err);
-    //     }
-    // },
-
-    (req, res) => {
-        let rateLimit = rateLimits.get(req.ip);
-        if (rateLimit) {
-            if (rateLimit.expires < new Date()) {
-                rateLimit = null;
-            }
-        }
-
-        const uploadSize = req.files.reduce((prev, curr) => prev + curr.size, 0);
-        const usedBytes = rateLimit?.bytes ?? 0;
-
-        if (uploadSize >= 10*1024*1024) {
-            res.status(400).send(`The uploaded file(s) exceed the file size limit of 10 MB.`);
-            req.files.forEach(f => fs.rm(f.path, () => {}));
-            return;
-        }
-
-        if (usedBytes + uploadSize >= 50*1024*1024) {
-            const remainingBytes = (50*1024*1024 - usedBytes).toLocaleString();
-            const waitTime = Math.round((rateLimit.expires - new Date)/(60*1000));
-
-            res.status(400).send(`You have reached the upload limit (50 MB per hour). Please upload a smaller file (up to ${remainingBytes} bytes) or wait ${waitTime} minutes.`);
-            req.files.forEach(f => fs.rm(f.path, () => {}));
-            return;
-        }
-
-        let hasJars = false;
-        const expireAt = new Date();
-        expireAt.setHours(new Date().getHours() + 1);
-        
-        const twoDigit = (n) => (n.toString().length == 1) ? ('0' + n) : n;
-
-        const expireHours = twoDigit(expireAt.getUTCHours());
-        const expireMins = twoDigit(expireAt.getUTCMinutes());
-        const expireSecs = twoDigit(expireAt.getUTCSeconds());
-
-        res.send(`<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DP File Host</title>
-</head>
-<body>
-    <code>
-    ${
-        req.files.map(f => {
-            const nameParts = f.filename.split('_');
-            let url = nameParts[nameParts.length - 2];
-            if (f.originalname.toLowerCase().endsWith('.nth')) {
-                url += ".nth";
-            }
-            else if (f.originalname.toLowerCase().endsWith('.thm')) {
-                url += ".thm";
-            }
-            url = "/" + url;
-
-            let result = `${f.originalname}: <a href="${url}">http://${res.locals.host}${url}</a>`;
-            if (f.originalname.endsWith('.jar')) {
-                result += `, jad: <a href="${url}.jad">http://${res.locals.host}${url}.jad</a>, signed: <a href="${url}.sjad">http://${res.locals.host}${url}.sjad</a>`;
-                hasJars = true;
-            }
-            return result;
-        })
-        .join('<br/>')
-    }
-    ${
-        hasJars ? `<br/><br/>Install the <i>signed</i> version for elevated app permissions if your device has the Darkman certificate installed. See guides for <a href="https://gtrxac.fi/j2me/proxyless#s40">Nokia S40</a> and <a href="https://gtrxac.fi/j2me/proxyless#se">Sony Ericsson</a>.<br/>The guides are intended for Discord J2ME but the methods also apply to other apps. Certificate installation is also possible on older Sony Ericsson devices.` : ""
-    }
-    <br/>
-    <br/>
-    ${req.files.length != 1 ? "Files expire" : "File expires"} at ${expireHours}:${expireMins}:${expireSecs} (UTC).
-    </code>
-</body>
-</html>`)
-        
-        rateLimits.set(req.ip, {
-            expires: oneHourFromNow(),
-            bytes: usedBytes + uploadSize
-        })
-    }
-)
-
-function findFileFromID(req, res, next) {
-    req.fileID = req.path.slice(1, 7);
-    req.fileName = fs.readdirSync(uploadDir)
-        .find(f => f.split('_')[f.split('_').length - 2] === req.fileID);
-
-    if (!req.fileName) {
-        res.status(404).send("File not found. The specified file ID is invalid or the file has expired.");
-        return;
-    }
     next();
-}
+  }
 
-function downloadFile(req, res, outName) {
-    outName = "/tmp/" + outName;
-    fs.cpSync(uploadDir + "/" + req.fileName, outName);
+  router.get('/', (req, res) => {
+    res.redirect('/fh/');
+  });
 
-    // This fixes the content type header for Nokia S40 theme files, which is not auto-detected correctly by the sendFile function.
-    // If the content type is not set correctly, the device downloads the file with a ".EXT" file extension and it is not detected as a supported file type.
-    // Similar content type mappings may have to be done for other less common file types.
-    if (outName.toLowerCase().endsWith('.nth')) {
-        res.set("Content-Type", "application/vnd.nok-s40theme");
-    }
-    else if (outName.toLowerCase().endsWith('.thm')) {
-        res.set("Content-Type", "application/vnd.eri.thm");
-    }
-    res.sendFile(outName, () => fs.rmSync(outName));
-}
+  router.get(['/fh', '/fh/'], (req, res) => {
+    res.render('upload', {
+      commonPermissions: permissions.getCommon(),
+      advancedPermissions: permissions.getAdvanced(),
+    });
+  });
 
-// File ID supplied: download file with its original uploaded file name
-router.get("/[adgjmptw]{6}", findFileFromID, (req, res) => {
-    const name = req.fileName.split('_').slice(0, -2).join('_');
-    downloadFile(req, res, name);
-});
-
-function generateJad(sign) {
-    return (req, res) => {
-        // If the file is already a jad
-        if (/\.jad_\w{6}_\d+$/.test(req.fileName)) {
-            if (sign) {
-                // Need to sign: we can't sign a jad without a jar
-                res.status(400).send("Cannot generate a signed JAD without a JAR");
-            } else {
-                // No need to sign: send the jad directly
-                downloadFile(req, res, req.path.slice(1));
-            }
-            return;
+  router.post(
+    '/fh',
+    reserveRateLimit,
+    prepareTempDir(config),
+    (req, res, next) => {
+      upload.array('file', config.maxFiles)(req, res, (error) => {
+        if (error) {
+          next(error);
+          return;
         }
-        
-        // File is not a jar (and not a jad), can't do anything with it
-        if (!/\.jar_\w{6}_\d+$/.test(req.fileName)) {
-            res.status(400).send("Not a JAR file");
-            return;
+        next();
+      });
+    },
+    (req, res, next) => {
+      try {
+        const files = Array.isArray(req.files) ? req.files : [];
+        const totalSize = files.reduce((sum, file) => sum + Number(file.size || 0), 0);
+
+        if (!rateLimiter.adjust(req.rateIp, req.rateReserved, totalSize)) {
+          const retryAfter = rateLimiter.retryAfter(req.rateIp);
+          res.set('Retry-After', String(retryAfter));
+          req.settleRateLimit(null);
+          throw new HttpError(
+            429,
+            'You have reached the upload limit of 50 MB per hour. Please wait a while or upload a smaller file.'
+          );
         }
 
-        const jadName = "/tmp/" + req.fileName.split('_').slice(0, -2).join('_').replace(/\.jar$/, '.jad');
+        req.rateReserved = totalSize;
+        const result = processUpload(req, db, config);
+        req.settleRateLimit(totalSize);
+        removeTempDir(req);
 
-        jadmaker2.createJadFromJar(
-            uploadDir + "/" + req.fileName,
-            jadName,
-            `http://${res.locals.host}/${req.fileID}.jar`,
-            `http://${res.locals.host}`,
-            sign
-        );
+        const filesView = result.records.map((record) => buildFileView(record, res.locals.baseUrl));
+        const hasJars = filesView.some((file) => file.isJar);
 
-        res.sendFile(jadName, (err) => {
-            if (!err) fs.rmSync(jadName);
+        res.render('result', {
+          files: filesView,
+          hasJars,
+          expiresAt: result.expiresAt,
+          expiryLabel: utcExpiryLabel(result.expiresAt),
         });
+      } catch (error) {
+        next(error);
+      }
     }
+  );
+
+  router.get(/^\/([adgjmptw]{6})$/i, (req, res, next) => {
+    const id = ids.normalizeId(req.params[0]);
+    const found = loadActiveFile(db, config, id);
+    if (!found) {
+      next(notFound());
+      return;
+    }
+
+    const filename = sanitizeFilename(found.record.originalName, found.record.id);
+    sendStoredFile(res, next, {
+      filePath: found.filePath,
+      filename,
+      contentType: mime.getMimeForFilename(filename),
+    });
+  });
+
+  router.get(/^\/([adgjmptw]{6})\/(d)$/i, (req, res, next) => {
+    const id = ids.normalizeId(req.params[0]);
+    const found = loadActiveFile(db, config, id);
+    if (!found) {
+      next(notFound());
+      return;
+    }
+
+    const view = buildFileView(found.record, res.locals.baseUrl);
+    res.render('download', {
+      record: found.record,
+      downloadUrl: view.downloadUrl,
+      jarUrl: view.jarUrl,
+      jadUrl: view.jadUrl,
+      sjadUrl: view.sjadUrl,
+      isJar: view.isJar,
+      isJad: view.isJad,
+      expiresAt: found.record.expiresAt,
+      expiryLabel: utcExpiryLabel(found.record.expiresAt),
+    });
+  });
+
+  router.get(/^\/([adgjmptw]{6})\.([a-z0-9]{1,12})$/i, (req, res, next) => {
+    const id = ids.normalizeId(req.params[0]);
+    const requestedExtension = String(req.params[1] || '').toLowerCase();
+    const found = loadActiveFile(db, config, id);
+    if (!found) {
+      next(notFound());
+      return;
+    }
+
+    if (requestedExtension === 'jad' || requestedExtension === 'sjad') {
+      const sign = requestedExtension === 'sjad';
+      const originalExtension = extensionFromFilename(found.record.originalName);
+
+      if (originalExtension === 'jad') {
+        if (sign) {
+          next(new HttpError(400, 'A signed JAD cannot be generated from an uploaded JAD. Upload the JAR file instead.'));
+          return;
+        }
+
+        sendStoredFile(res, next, {
+          filePath: found.filePath,
+          filename: found.record.id + '.jad',
+          contentType: JAD_MIME,
+        });
+        return;
+      }
+
+      if (originalExtension !== 'jar') {
+        next(
+          new HttpError(
+            400,
+            sign
+              ? 'A signed JAD can only be generated for a JAR file.'
+              : 'A JAD can only be generated for a JAR file.'
+          )
+        );
+        return;
+      }
+
+      try {
+        const jad = generateJad(found.record, {
+          config,
+          baseUrl: res.locals.baseUrl,
+          sign,
+          filePath: found.filePath,
+        });
+        sendDataDownload(res, {
+          data: jad,
+          filename: jadDownloadName(found.record),
+          contentType: JAD_MIME,
+        });
+      } catch (error) {
+        next(error);
+      }
+      return;
+    }
+
+    sendStoredFile(res, next, {
+      filePath: found.filePath,
+      filename: found.record.id + '.' + requestedExtension,
+      contentType: mime.getMimeForExtension(requestedExtension),
+    });
+  });
+
+  router.get('/fh/cert', (req, res, next) => {
+    res.sendFile(path.join(config.staticDir, 'fh', 'cert', 'index.html'), (error) => {
+      if (error) next(error);
+    });
+  });
+
+  router.get('/fh/cert/', (req, res, next) => {
+    res.sendFile(path.join(config.staticDir, 'fh', 'cert', 'index.html'), (error) => {
+      if (error) next(error);
+    });
+  });
+
+  router.get('/fh/install', (req, res, next) => {
+    res.sendFile(path.join(config.staticDir, 'fh', 'install.html'), (error) => {
+      if (error) next(error);
+    });
+  });
+
+  router.get('/fh/exp.cer', (req, res, next) => {
+    res.sendFile(path.join(config.staticDir, 'fh', 'exp.cer'), (error) => {
+      if (error) next(error);
+    });
+  });
+
+  router.use((req, res, next) => {
+    next(notFound('The requested page was not found.'));
+  });
+
+  router.use((error, req, res, next) => {
+    if (res.headersSent) {
+      next(error);
+      return;
+    }
+
+    let mapped = mapMulterError(error);
+
+    if (mapped && mapped.code === 'ENOENT') {
+      mapped = notFound();
+    }
+
+    let status = Number(mapped && (mapped.status || mapped.statusCode)) || 0;
+    if (!status) status = 500;
+
+    if (mapped && mapped.retryAfter && !res.get('Retry-After')) {
+      res.set('Retry-After', String(mapped.retryAfter));
+    }
+
+    if (typeof req.settleRateLimit === 'function') req.settleRateLimit(null);
+    removeTempDir(req);
+
+    let message;
+    if (status >= 500) {
+      logger.error('Unexpected request error:', mapped);
+      message =
+        'An unexpected problem occurred while handling your request. The server could not complete it.';
+    } else {
+      message = mapped && mapped.message ? mapped.message : 'The request could not be completed.';
+    }
+
+    res.status(status);
+    res.render('error', {
+      title: statusTitle(status),
+      status,
+      message,
+      suggestions: (mapped && mapped.suggestions) || defaultSuggestions(status),
+    });
+  });
+
+  return router;
 }
 
-// File ID and extension ".jad" supplied: generate and send JAD that corresponds to the JAR
-router.get("/[adgjmptw]{6}.jad", getHost, findFileFromID, generateJad(false));
+function createApp(options) {
+  const config = (options && options.config) || defaultConfig;
+  const app = express();
 
-// File ID and extension ".sjad" supplied: generate, sign, and send JAD that corresponds to the JAR
-router.get("/[adgjmptw]{6}.sjad", getHost, findFileFromID, generateJad(true));
+  app.disable('x-powered-by');
+  app.set('view engine', 'ejs');
+  app.set('views', config.viewsDir);
 
-// File ID and any other file extension supplied: download file with custom file name
-router.get("/[adgjmptw]{6}\\.\\w+", findFileFromID, (req, res) => {
-    downloadFile(req, res, req.path.slice(1));
-});
+  if (config.trustProxy) app.set('trust proxy', config.trustProxy);
 
-// File ID and /d supplied: send a HTML page that has download links for the file (and for the JAD if it's a JAR)
-// for e.g. NEC e616
-router.get("/[adgjmptw]{6}/d", findFileFromID, (req, res) => {
-    const isJar = /\.jar_\w{6}_\d+$/.test(req.fileName);
+  app.use((req, res, next) => {
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('X-Frame-Options', 'DENY');
+    res.set('Referrer-Policy', 'no-referrer');
+    next();
+  });
 
-    const downloadLinks = isJar ?
-        `<p><a href="/${req.fileID}.jar">Download JAR</a></p>
-        <p><a href="/${req.fileID}.jad">Download JAD</a></p>` :
+  app.use(
+    express.static(config.staticDir, {
+      index: false,
+      redirect: false,
+      dotfiles: 'ignore',
+    })
+  );
 
-        `<p><a href="/${req.fileID}">Download file</a></p>`;
+  app.use(createRouter(Object.assign({}, options, { config })));
 
-    res.send(`<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Download ${req.fileID}</title>
-</head>
-<body>
-    ${downloadLinks}
-</body>
-</html>`);
-})
+  return app;
+}
 
-module.exports = router;
+module.exports = {
+  createApp,
+  createRouter,
+  getBaseUrl,
+};

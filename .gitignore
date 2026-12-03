@@ -1,2 +1,6 @@
 node_modules/
 uploads/
+data/
+*.log
+.DS_Store
+.env
