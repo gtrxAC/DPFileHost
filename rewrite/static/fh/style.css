@@ -73,10 +73,6 @@ img {
     border-radius: 0.5em;
 }
 
-.upload-box {
-    padding: 12px 10px;
-}
-
 .file {
     word-wrap: break-word;
     overflow-wrap: break-word;
@@ -96,8 +92,10 @@ img {
 }
 
 .upload-form input[type="file"] {
-    width: 100%;
-    max-width: 100%;
+    border: 1px solid #888888;
+    padding: 1em;
+    margin: 12px 0;
+    border-radius: 0.5em;
 }
 
 .upload-form input[type="submit"],
