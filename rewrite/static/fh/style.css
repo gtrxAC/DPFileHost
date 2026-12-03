@@ -1,4 +1,3 @@
-/* Deliberately simple CSS for old mobile browsers. */
 * {
     font-family: "Inter", sans-serif;
 }
@@ -42,20 +41,12 @@ p {
     margin: 0.6em 0;
 }
 
-a {
-    color: #0000cc;
-}
-
 ol {
     margin: 0.6em 0;
     padding-left: 2em;
 }
 li {
     margin: 0.2em 0;
-}
-
-img {
-    max-width: 100%;
 }
 
 .heading {
@@ -71,11 +62,6 @@ img {
     padding: 0.5em 0.8em;
     margin: 12px 0;
     border-radius: 0.5em;
-}
-
-.file {
-    word-wrap: break-word;
-    overflow-wrap: break-word;
 }
 
 .filename {
@@ -101,7 +87,7 @@ img {
 .upload-form input[type="submit"],
 .settings-button {
     padding: 4px 18px;
-    margin: 6px 2px;
+    margin: 4px 2px;
     font-size: 1em;
     min-width: 120px;
 }
