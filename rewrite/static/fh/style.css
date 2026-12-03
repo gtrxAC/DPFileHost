@@ -21,8 +21,8 @@ body {
     margin: 0 auto;
     padding: 8px 0 24px 0;
 }
-.page-upload {
-    max-width: 540px;
+.page-narrow {
+    max-width: 450px;
 }
 
 h1 {
