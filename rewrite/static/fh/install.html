@@ -14,18 +14,23 @@
 
     <div class="box">
         <p>
-            Some J2ME apps need more permissions than an unsigned app is normally given.
-            To grant those permissions, install the app from a <strong>signed JAD</strong>
-            and install the signing certificate on the phone first.
+            This guide covers setting up your device for installing signed J2ME apps.
         </p>
         <p>
-            DP File Host signs JAD files with the commonly available
-            <strong>Darkman</strong> certificate.
-            <a href="/fh/exp.cer">Download exp.cer</a>.
+            Signing is used for giving apps elevated permissions, removing permission prompts, and for letting apps access restricted functionality, such as socket connections over port 443 (HTTPS).
         </p>
         <p>
-            Always make sure the phone's date and time are set correctly before
-            installing a certificate or an app.
+            <a href="/fh/">DP File Host</a> signs apps using the Darkman certificate. The certificate needs to be installed onto your phone according to the <strong>steps shown below</strong>.
+        </p>
+        <p>
+            Not all phones support certificate installation. Many phones will let you install the CER file as a certificate for verifying HTTPS connections, but not for code signing.
+        </p>
+        <p>
+            Always make sure the phone's <strong>date and time</strong> are set correctly before
+            installing a signed app.
+        </p>
+        <p class="note">
+            This guide is adapted from the Discofi installation guide (<a href="https://github.com/gtrxAC/Discofi/blob/master/INSTALL.md">GitHub</a>).
         </p>
     </div>
 
@@ -33,20 +38,19 @@
         <h2>Nokia Series 40</h2>
         <p>
             This applies to Nokia phones running S40 3rd Edition Feature Pack 1 or newer,
-            including most models released since 2006. Low-end S40 Lite (DCT4) models may
-            not support certificate installation.
+            including most models released since 2006.
         </p>
         <p>
             After installing the certificate, download the app by opening its
-            <strong>signed JAD (.sjad)</strong> link in the phone's browser.
+            <strong>signed JAD (.sjad)</strong> link in the phone's <strong>browser</strong>.
         </p>
 
-        <h2>aNokiCert method (Android)</h2>
+        <h3>aNokiCert method (Android)</h3>
         <ol>
             <li>Download <a href="/fh/exp.cer">exp.cer</a> onto an Android device.</li>
             <li>
-                Install aNokiCert from
-                <a href="https://gtrxac.fi/j2me/anokicert.apk">gtrxac.fi/j2me/anokicert.apk</a>
+                Install
+                <a href="https://gtrxac.fi/j2me/anokicert.apk">aNokiCert</a>
                 onto the Android device. Newer Android versions may need a workaround
                 to install older apps.
             </li>
@@ -55,7 +59,7 @@
             <li>Choose the downloaded certificate file and install it.</li>
         </ol>
 
-        <h2>MobiMB or Gammu method (PC)</h2>
+        <h3>MobiMB or Gammu method (PC)</h3>
         <ol>
             <li>
                 Download <a href="/fh/exp.cer">exp.cer</a> and
@@ -72,9 +76,7 @@
     <div class="box">
         <h2>Sony Ericsson</h2>
         <p>
-            This applies to Sony Ericsson phones running Java Platform 6 or newer,
-            including most models released since 2006. Low-end "ODM" models may not
-            support the required certificate installation.
+            This applies to most phones running on the Sony Ericsson platform (A1/A2), not including low-end "ODM" models.
         </p>
         <p>
             A data cable is required, usually DCU-60, DCU-65, or an equivalent. Make sure
@@ -99,20 +101,6 @@
                 in the phone's browser.
             </li>
         </ol>
-    </div>
-
-    <div class="box">
-        <h2>Other devices</h2>
-        <p>
-            Many other J2ME phones can install signed apps directly, or may accept an
-            unsigned JAR. If the signed JAD asks for a certificate that is not installed,
-            try installing <a href="/fh/exp.cer">exp.cer</a> using a file manager or
-            phone management tool that supports certificates.
-        </p>
-        <p>
-            If a normal download does not work, open the download page link shown after
-            uploading. Some devices handle downloads better from an intermediate page.
-        </p>
     </div>
 
     <p class="center"><a href="/fh/">Back to the upload page</a></p>
