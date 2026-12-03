@@ -275,6 +275,8 @@ Assets to copy or port from the original project:
 - `permissions.json` (then restructure)
 - certificate-related text/links
 
+The original code had a guide to Discord J2ME installation guide after uploading a JAR, which showed how to install certificate for installing signed JADs. This external link should not be used anymore. Instead, a guide based on the https://github.com/gtrxAC/Discofi/blob/master/INSTALL.md Discofi installation guide (Nokia S40 and Sony Ericsson) should be included as a static HTML, reformatted to have more generic wording applicable to all J2ME apps, not just Discofi.
+
 ---
 
 ## 7. Configuration
@@ -998,7 +1000,8 @@ node_modules (ignored).
 
 The rewrite README must cover:
 
-- what the service is for, including feature phone concepts that are described in the original readme that the average reader may not be familiar with, not overly technical language
+- what the service is for (like in the original readme)
+- a mention of the public instance (same url, like in original)
 - Node version and `node:sqlite` status
 - setup and `npm install`
 - environment variables
@@ -1045,6 +1048,7 @@ The rewrite README must cover:
 - No user accounts, authentication, or admin UI.
 - No long-term storage; files are intentionally temporary.
 - No migration of old upload files.
+- No manual deletion or editing of already uploaded files.
 - The first version assumes a single Node process.
 - The in-memory rate limiter is per process.
 - No S3/object storage.
