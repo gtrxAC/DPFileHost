@@ -1,5 +1,5 @@
 * {
-    font-family: "Inter", sans-serif;
+    font-family: sans-serif;
 }
 
 html, body {
@@ -10,23 +10,19 @@ html, body {
 }
 
 body {
-    font-size: 16px;
-    line-height: 1.4;
+    font-size: 12px;
 }
 
 .page {
     width: 92%;
-    max-width: 640px;
+    max-width: 480px;
     margin: 0 auto;
     padding: 8px 0 24px 0;
 }
-.page-narrow {
-    max-width: 450px;
-}
 
 h1 {
-    font-size: 1.8em;
-    margin: 0.6em 0;
+    font-size: 1.5em;
+    margin: 0.4em 0;
 }
 h2 {
     font-size: 1.2em;
@@ -45,9 +41,6 @@ ol {
     margin: 0.6em 0;
     padding-left: 2em;
 }
-li {
-    margin: 0.2em 0;
-}
 
 .heading {
     text-align: center;
@@ -59,8 +52,8 @@ li {
 
 .box {
     border: 1px solid #888888;
-    padding: 0.5em 0.8em;
-    margin: 12px 0;
+    padding: 0.2em 0.6em;
+    margin: 0.6em 0;
     border-radius: 0.5em;
 }
 
@@ -80,16 +73,13 @@ li {
 .upload-form input[type="file"] {
     border: 1px solid #888888;
     padding: 1em;
-    margin: 12px 0;
+    margin: 8px 0;
     border-radius: 0.5em;
 }
 
 .upload-form input[type="submit"],
 .settings-button {
-    padding: 4px 18px;
-    margin: 4px 2px;
-    font-size: 1em;
-    min-width: 120px;
+    margin: 2px;
 }
 
 .upload-form select {
@@ -97,7 +87,7 @@ li {
 }
 
 .note {
-    color: #444444;
+    color: #333333;
 }
 
 ul {
@@ -110,7 +100,7 @@ code {
 }
 
 .footer {
-    color: #666666;
+    color: #555555;
     text-align: center;
     font-size: 0.8em;
     padding: 1em;
