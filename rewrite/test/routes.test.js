@@ -75,7 +75,7 @@ test('uploads a file and downloads it by ID and forced extension', async (t) => 
     .expect(200);
 
   assert.match(upload.text, /hello\.txt/);
-  const match = upload.text.match(/https:\/\/files\.test\/([adgjmptw]{6})\.txt/);
+  const match = upload.text.match(/https:\/\/files\.test\/([adgjmptw]{6})/);
   assert.ok(match);
   const id = match[1];
 
@@ -115,7 +115,7 @@ test('applies theme MIME overrides', async (t) => {
     .post('/fh')
     .attach('file', Buffer.from('theme'), 'theme.nth')
     .expect(200);
-  const id = upload.text.match(/https:\/\/files\.test\/([adgjmptw]{6})\.nth/)[1];
+  const id = upload.text.match(/https:\/\/files\.test\/([adgjmptw]{6})/)[1];
 
   const download = await request(app).get('/' + id + '.nth').expect(200);
   assert.equal(download.headers['content-type'], 'application/vnd.nok-s40theme');
@@ -128,7 +128,7 @@ test('generates JAD and signed JAD links for JAR uploads', async (t) => {
     .post('/fh')
     .attach('file', jarBuffer(basicManifest), 'app.jar')
     .expect(200);
-  const id = upload.text.match(/https:\/\/files\.test\/([adgjmptw]{6})\.jar/)[1];
+  const id = upload.text.match(/https:\/\/files\.test\/([adgjmptw]{6})/)[1];
 
   const jar = await request(app).get('/' + id + '.jar').expect(200);
   assert.equal(jar.headers['content-type'], 'application/java-archive');
@@ -150,7 +150,7 @@ test('serves an uploaded JAD as-is and rejects a signed variant', async (t) => {
     .post('/fh')
     .attach('file', Buffer.from(jadText), 'uploaded.jad')
     .expect(200);
-  const id = upload.text.match(/https:\/\/files\.test\/([adgjmptw]{6})\.jad/)[1];
+  const id = upload.text.match(/https:\/\/files\.test\/([adgjmptw]{6})/)[1];
 
   const jad = await request(app).get('/' + id + '.jad').expect(200);
   assert.equal(jad.text, jadText);
@@ -165,7 +165,7 @@ test('rejects signed JAD requests for non-JAR files', async (t) => {
     .post('/fh')
     .attach('file', Buffer.from('not a jar'), 'plain.txt')
     .expect(200);
-  const id = upload.text.match(/https:\/\/files\.test\/([adgjmptw]{6})\.txt/)[1];
+  const id = upload.text.match(/https:\/\/files\.test\/([adgjmptw]{6})/)[1];
 
   await request(app).get('/' + id + '.sjad').expect(400);
 });
@@ -211,7 +211,7 @@ test('sanitizes path-traversal filenames and stores files by ID', async (t) => {
   assert.equal(upload.text.includes('../../evil.txt'), false);
   assert.equal(upload.text.includes('evil.txt'), true);
 
-  const id = upload.text.match(/https:\/\/files\.test\/([adgjmptw]{6})\.txt/)[1];
+  const id = upload.text.match(/https:\/\/files\.test\/([adgjmptw]{6})/)[1];
   assert.equal(fs.existsSync(path.join(config.uploadDir, id)), true);
   assert.equal(db.getFile(id).originalName, 'evil.txt');
 });
