@@ -124,3 +124,10 @@ ul {
 code {
     font-family: monospace;
 }
+
+.footer {
+    color: #666666;
+    text-align: center;
+    font-size: 0.8em;
+    padding: 1em;
+}
