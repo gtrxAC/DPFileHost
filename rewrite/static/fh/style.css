@@ -21,6 +21,9 @@ body {
     margin: 0 auto;
     padding: 8px 0 24px 0;
 }
+.page-upload {
+    max-width: 540px;
+}
 
 h1 {
     font-size: 1.5em;

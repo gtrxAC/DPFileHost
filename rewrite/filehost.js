@@ -43,8 +43,7 @@ function safeExtension(originalName) {
 
 function buildFileView(record, baseUrl) {
   const extension = safeExtension(record.originalName);
-  const suffix = extension ? '.' + extension : '';
-  const downloadUrl = baseUrl + '/' + record.id + suffix;
+  const downloadUrl = baseUrl + '/' + record.id;
   const isJar = extension === 'jar';
   const isJad = extension === 'jad';
 
