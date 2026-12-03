@@ -7,7 +7,7 @@
         if (!milliseconds) continue;
         try {
             var date = new Date(milliseconds);
-            element.textContent = date.toLocaleString() + " (your time)";
+            element.textContent = date.toLocaleString();
         } catch (error) {
             // Keep the server-rendered UTC fallback.
         }
