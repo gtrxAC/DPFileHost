@@ -1,0 +1,69 @@
+<%- include("partials/head", { title: "The Dumbphone File Host" }) %>
+
+<div class="heading">
+    <h1>The Dumbphone File Host</h1>
+    <p>up to 10 files / 10 MB total</p>
+</div>
+
+<form action="/fh" method="post" enctype="multipart/form-data" class="upload-form">
+    <div class="box">
+        <label for="file">Choose file(s):</label><br>
+        <input type="file" name="file" id="file" multiple required>
+    </div>
+
+    <div class="center">
+        <button type="button" id="settingsButton" class="settings-button" style="display: none;">Settings</button>
+    </div>
+
+    <div class="box" id="settingsMenu">
+        <h2>Upload settings</h2>
+
+        <div class="setting">
+            <label for="duration">Expiry time:</label><br>
+            <select name="duration" id="duration">
+                <option value="15m">15 minutes</option>
+                <option value="30m">30 minutes</option>
+                <option value="1h" selected>1 hour</option>
+            </select>
+        </div>
+
+        <div class="setting">
+            When installing <strong>signed apps</strong>, select the permissions the app needs.
+            These are added to the signed JAD's optional permission list.
+        </div>
+
+        <div class="setting">
+            <strong>Common permissions:</strong><br>
+            <% commonPermissions.forEach(function (permission) { %>
+                <input type="checkbox" id="perm_<%= permission.id %>" name="perm_<%= permission.id %>" value="1" <% if (permission.default) { %>checked<% } %>>
+                <label for="perm_<%= permission.id %>"><%= permission.label %></label><br>
+            <% }); %>
+        </div>
+
+        <div class="setting">
+            <strong>Advanced permissions:</strong><br>
+            <% advancedPermissions.forEach(function (permission) { %>
+                <input type="checkbox" id="perm_<%= permission.id %>" name="perm_<%= permission.id %>" value="1">
+                <label for="perm_<%= permission.id %>"><%= permission.label %></label><br>
+            <% }); %>
+        </div>
+
+        <div class="setting">
+            Signed JADs use the Darkman certificate. To install signed apps, your phone must
+            have the <a href="/fh/exp.cer">Darkman certificate</a> installed.
+            See the <a href="/fh/install">installation guide</a> for details.
+        </div>
+    </div>
+
+    <div class="center">
+        <input type="submit" value="Upload">
+    </div>
+</form>
+
+<p class="note">
+    If a download does not work on your phone, use the download page link shown after
+    uploading. It can help with devices that report an unsupported file type.
+</p>
+
+<%- include("partials/settings-script") %>
+<%- include("partials/footer") %>

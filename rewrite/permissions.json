@@ -1,0 +1,189 @@
+[
+  {
+    "id": "http",
+    "label": "HTTP",
+    "patterns": [
+      "javax.microedition.io.Connector.http",
+      "javax.microedition.io.Connector.https"
+    ],
+    "default": true,
+    "advanced": false
+  },
+  {
+    "id": "socket",
+    "label": "Socket",
+    "patterns": [
+      "javax.microedition.io.Connector.socket"
+    ],
+    "default": true,
+    "advanced": false
+  },
+  {
+    "id": "file-read",
+    "label": "Read files",
+    "patterns": [
+      "javax.microedition.io.Connector.file.read"
+    ],
+    "default": true,
+    "advanced": false
+  },
+  {
+    "id": "file-write",
+    "label": "Write files",
+    "patterns": [
+      "javax.microedition.io.Connector.file.write"
+    ],
+    "default": true,
+    "advanced": false
+  },
+  {
+    "id": "bt-client",
+    "label": "BT client",
+    "patterns": [
+      "javax.microedition.io.Connector.bluetooth.client"
+    ],
+    "default": true,
+    "advanced": false
+  },
+  {
+    "id": "bt-server",
+    "label": "BT server",
+    "patterns": [
+      "javax.microedition.io.Connector.bluetooth.server"
+    ],
+    "default": true,
+    "advanced": false
+  },
+  {
+    "id": "sms",
+    "label": "SMS",
+    "patterns": [
+      "javax.microedition.io.Connector.sms"
+    ],
+    "default": false,
+    "advanced": false
+  },
+  {
+    "id": "voice-recording",
+    "label": "Voice recording",
+    "patterns": [
+      "javax.microedition.media.RecordControl.startRecord"
+    ],
+    "default": false,
+    "advanced": false
+  },
+  {
+    "id": "camera",
+    "label": "Camera",
+    "patterns": [
+      "javax.microedition.media.VideoControl.getSnapshot"
+    ],
+    "default": false,
+    "advanced": false
+  },
+  {
+    "id": "datagram",
+    "label": "Datagram",
+    "patterns": [
+      "javax.microedition.io.Connector.datagram"
+    ],
+    "default": false,
+    "advanced": true
+  },
+  {
+    "id": "datagram-receiver",
+    "label": "Datagram receiver",
+    "patterns": [
+      "javax.microedition.io.Connector.datagramreceiver"
+    ],
+    "default": false,
+    "advanced": true
+  },
+  {
+    "id": "socket-server",
+    "label": "Socket server",
+    "patterns": [
+      "javax.microedition.io.Connector.serversocket"
+    ],
+    "default": false,
+    "advanced": true
+  },
+  {
+    "id": "ssl-socket",
+    "label": "SSL socket",
+    "patterns": [
+      "javax.microedition.io.Connector.ssl"
+    ],
+    "default": false,
+    "advanced": true
+  },
+  {
+    "id": "serial-port",
+    "label": "Serial port",
+    "patterns": [
+      "javax.microedition.io.Connector.comm"
+    ],
+    "default": false,
+    "advanced": true
+  },
+  {
+    "id": "push-registry",
+    "label": "PushRegistry",
+    "patterns": [
+      "javax.microedition.io.PushRegistry"
+    ],
+    "default": false,
+    "advanced": true
+  },
+  {
+    "id": "pim-readonly",
+    "label": "PIM read-only",
+    "patterns": [
+      "javax.microedition.pim.PIM.contact.readonly",
+      "javax.microedition.pim.PIM.event.readonly",
+      "javax.microedition.pim.PIM.todo.readonly"
+    ],
+    "default": false,
+    "advanced": true
+  },
+  {
+    "id": "pim-readwrite",
+    "label": "PIM read-write",
+    "patterns": [
+      "javax.microedition.pim.PIM.contact.readwrite",
+      "javax.microedition.pim.PIM.event.readwrite",
+      "javax.microedition.pim.PIM.todo.readwrite"
+    ],
+    "default": false,
+    "advanced": true
+  },
+  {
+    "id": "obex-client",
+    "label": "OBEX client",
+    "patterns": [
+      "javax.microedition.io.Connector.obex.client",
+      "javax.microedition.io.Connector.obex.client.tcp"
+    ],
+    "default": false,
+    "advanced": true
+  },
+  {
+    "id": "obex-server",
+    "label": "OBEX server",
+    "patterns": [
+      "javax.microedition.io.Connector.obex.server",
+      "javax.microedition.io.Connector.obex.server.tcp"
+    ],
+    "default": false,
+    "advanced": true
+  },
+  {
+    "id": "cell-broadcast",
+    "label": "Cell broadcast",
+    "patterns": [
+      "javax.microedition.io.Connector.cbs.receive"
+    ],
+    "default": false,
+    "advanced": true
+  }
+]

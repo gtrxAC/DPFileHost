@@ -1,0 +1,23 @@
+<%- include("partials/head", { title: title + " - DP File Host" }) %>
+
+<div class="heading">
+    <h1><%= title %></h1>
+    <p>Error <%= status %></p>
+</div>
+
+<div class="box">
+    <p><%= message %></p>
+
+    <% if (suggestions && suggestions.length) { %>
+        <p><strong>What you can try:</strong></p>
+        <ul>
+            <% suggestions.forEach(function (suggestion) { %>
+                <li><%= suggestion %></li>
+            <% }); %>
+        </ul>
+    <% } %>
+</div>
+
+<p><a href="/fh/">Go to the upload page</a></p>
+
+<%- include("partials/footer") %>

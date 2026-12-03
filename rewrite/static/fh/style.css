@@ -1,0 +1,107 @@
+/* Deliberately simple CSS for old mobile browsers. */
+* {
+    font-family: sans-serif;
+}
+
+html, body {
+    background: #ffffff;
+    color: #000000;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+.page {
+    width: 92%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 8px 0 24px 0;
+}
+
+h1 {
+    font-size: 1.5em;
+    margin: 0.4em 0;
+}
+
+h2 {
+    font-size: 1.15em;
+    margin: 0.4em 0;
+}
+
+p {
+    margin: 0.6em 0;
+}
+
+a {
+    color: #0000cc;
+}
+
+img {
+    max-width: 100%;
+}
+
+.heading {
+    text-align: center;
+}
+
+.center {
+    text-align: center;
+}
+
+.box {
+    border: 1px solid #888888;
+    padding: 10px;
+    margin: 12px 0;
+}
+
+.file {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+.filename {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+.setting {
+    margin: 10px 0;
+}
+
+.setting label {
+    margin-right: 6px;
+}
+
+.upload-form input[type="file"] {
+    width: 100%;
+    max-width: 100%;
+}
+
+.upload-form input[type="submit"],
+.settings-button {
+    padding: 4px 18px;
+    margin: 6px 2px;
+    font-size: 1em;
+    min-width: 120px;
+}
+
+.upload-form select {
+    margin: 4px 0;
+}
+
+.note {
+    color: #333333;
+}
+
+ul {
+    margin: 0.4em 0 0.4em 1.4em;
+    padding: 0;
+}
+
+code {
+    font-family: monospace;
+}

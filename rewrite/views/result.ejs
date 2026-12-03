@@ -1,0 +1,47 @@
+<%- include("partials/head", { title: "Upload complete - DP File Host" }) %>
+
+<div class="heading">
+    <h1>Upload complete</h1>
+</div>
+
+<% files.forEach(function (file) { %>
+    <div class="box file">
+        <p class="filename"><strong><%= file.record.originalName %></strong></p>
+        <p>Download: <a href="<%= file.downloadUrl %>"><%= file.downloadUrl %></a></p>
+
+        <% if (file.isJar) { %>
+            <p>JAR: <a href="<%= file.jarUrl %>"><%= file.jarUrl %></a></p>
+            <p>JAD: <a href="<%= file.jadUrl %>"><%= file.jadUrl %></a></p>
+            <p>Signed JAD: <a href="<%= file.sjadUrl %>"><%= file.sjadUrl %></a></p>
+        <% } else if (file.isJad) { %>
+            <p>JAD: <a href="<%= file.jadUrl %>"><%= file.jadUrl %></a></p>
+        <% } %>
+
+        <p>Download page: <a href="<%= file.pageUrl %>"><%= file.pageUrl %></a></p>
+    </div>
+<% }); %>
+
+<p>
+    <%= files.length === 1 ? "File expires" : "Files expire" %> at
+    <span class="expiry" data-expires-at="<%= expiresAt %>"><%= expiryLabel %></span>.
+</p>
+
+<% if (hasJars) { %>
+    <p class="note">
+        Install the <strong>signed</strong> version for elevated app permissions if your
+        device has the <a href="/fh/exp.cer">Darkman certificate</a> installed.
+        See the <a href="/fh/install">installation guide</a> for Nokia S40 and Sony
+        Ericsson instructions. The guide is written for J2ME apps in general.
+    </p>
+<% } %>
+
+<p class="note">
+    If a download does not work on your phone, try the download page link.
+    Some devices show errors such as "Unsupported file type" until a download
+    page or a different link type is used.
+</p>
+
+<p><a href="/fh/">Upload another file</a></p>
+
+<%- include("partials/expiry-script") %>
+<%- include("partials/footer") %>

@@ -1,0 +1,37 @@
+<%- include("partials/head", { title: "Download " + record.id }) %>
+
+<div class="heading">
+    <h1>Download</h1>
+    <p class="filename"><%= record.originalName %></p>
+</div>
+
+<div class="box">
+    <p><a href="<%= downloadUrl %>">Download file</a></p>
+
+    <% if (isJar) { %>
+        <p><a href="<%= jarUrl %>">Download JAR</a></p>
+        <p><a href="<%= jadUrl %>">Download JAD</a></p>
+        <p><a href="<%= sjadUrl %>">Download signed JAD</a></p>
+        <p class="note">
+            The signed JAD needs the <a href="/fh/exp.cer">Darkman certificate</a>.
+            See the <a href="/fh/install">installation guide</a>.
+        </p>
+    <% } else if (isJad) { %>
+        <p><a href="<%= jadUrl %>">Download JAD</a></p>
+    <% } %>
+
+    <p>
+        File expires at
+        <span class="expiry" data-expires-at="<%= expiresAt %>"><%= expiryLabel %></span>.
+    </p>
+
+    <p class="note">
+        If your phone reports an unsupported file type, try another link above.
+        For a JAR, the JAD or signed JAD is usually the best choice.
+    </p>
+</div>
+
+<p><a href="/fh/">Upload another file</a></p>
+
+<%- include("partials/expiry-script") %>
+<%- include("partials/footer") %>

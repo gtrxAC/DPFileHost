@@ -1,0 +1,19 @@
+<script>
+(function () {
+    var menu = document.getElementById("settingsMenu");
+    var button = document.getElementById("settingsButton");
+    if (!menu || !button) return;
+
+    menu.style.display = "none";
+    button.style.display = "inline";
+    button.onclick = function () {
+        if (menu.style.display === "none") {
+            menu.style.display = "block";
+            button.innerHTML = "Hide settings";
+        } else {
+            menu.style.display = "none";
+            button.innerHTML = "Settings";
+        }
+    };
+})();
+</script>
