@@ -23,10 +23,10 @@
             <a href="/fh/">DP File Host</a> signs apps using the Darkman certificate. The certificate needs to be installed onto your phone according to the <strong>steps shown below</strong>.
         </p>
         <p>
-            Not all phones support certificate installation. Many phones will let you install the CER file as a certificate for verifying HTTPS connections, but not for code signing.
+            Not all phones support certificate installation. Many phones will let you install the CER file as a certificate for verifying HTTPS connections, but not for code signing. This guide covers all phones that are currently known to support code signing certificate installation.
         </p>
         <p>
-            Always make sure the phone's <strong>date and time</strong> are set correctly before
+            Always make sure the phone's <strong>date and time are set correctly</strong> before
             installing a signed app.
         </p>
         <p class="note">
@@ -39,10 +39,6 @@
         <p>
             This applies to Nokia phones running S40 3rd Edition Feature Pack 1 or newer,
             including most models released since 2006.
-        </p>
-        <p>
-            After installing the certificate, download the app by opening its
-            <strong>signed JAD (.sjad)</strong> link in the phone's <strong>browser</strong>.
         </p>
 
         <h3>aNokiCert method (Android)</h3>
@@ -71,6 +67,15 @@
                 on the phone.
             </li>
         </ol>
+
+        <h3>After installing the certificate</h3>
+        <ol>
+            <li>Make sure the phone's date and time are set correctly.</li>
+            <li>
+                Download the app by opening its <strong>signed JAD (.sjad)</strong> link
+                in the phone's <strong>browser</strong>.
+            </li>
+        </ol>
     </div>
 
     <div class="box">
@@ -83,10 +88,31 @@
             the cable supports data transfer; some cables are charging-only.
         </p>
         <p>
-            Use a PC program that can manage the phone's internal file system. One option
-            is Far Manager with the SEFP2 plugin.
+            The certificate must be copied to the phone's internal file system with a PC
+            program. The method below uses <strong>Far Manager</strong> with the
+            <strong>SEFP2</strong> plugin, which can access Sony Ericsson phones over a
+            data cable.
         </p>
+        <h3>Installing the certificate</h3>
         <ol>
+            <li>
+                Download Far Manager from
+                <a href="https://drive.google.com/file/d/13NFVz44Y6Z3NyKdByX5tvF0y6jm9wT1U/view?usp=sharing">this Google Drive link</a>.
+            </li>
+            <li>
+                Extract the downloaded archive. Use the password <strong>Far123</strong>.
+            </li>
+            <li>Open <code>Far.exe</code>.</li>
+            <li>
+                Press <strong>11 Plugin</strong> in the bottom-right corner of the Far
+                Manager window.
+            </li>
+            <li>Select <strong>SEFP2</strong>.</li>
+            <li>
+                Follow the on-screen instructions to connect the phone. You may get a
+                warning that the files on the phone cannot be read; this warning can be
+                ignored.
+            </li>
             <li>
                 Download <a href="/fh/exp.cer">exp.cer</a> and
                 <a href="/fh/default_upgrade.xml">default_upgrade.xml</a> to the PC.
@@ -95,10 +121,13 @@
                 Copy both files to the <code>/tpa/preset/default</code> folder on the phone.
             </li>
             <li>Disconnect and reboot the phone.</li>
+        </ol>
+        <h3>After installing the certificate</h3>
+        <ol>
             <li>Make sure the phone's date and time are set correctly.</li>
             <li>
                 Download the app by opening its <strong>signed JAD (.sjad)</strong> link
-                in the phone's browser.
+                in the phone's <strong>browser</strong>.
             </li>
         </ol>
     </div>
