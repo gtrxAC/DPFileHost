@@ -113,7 +113,7 @@ function defaultSuggestions(status) {
       // explanative enough for 413 (too large) and the error code 400 can
       // happen for many unrelated reasons
       return [];
-      
+
     case 404:
       return [
         'Check that the file ID in the link is correct.',
@@ -229,7 +229,6 @@ function createRouter(options) {
   });
 
   router.get(['/fh', '/fh/'], (req, res) => {
-    res.set('Cache-Control', 'no-store');
     res.render('upload', {
       commonPermissions: permissions.getCommon(),
       advancedPermissions: permissions.getAdvanced(),
@@ -272,7 +271,6 @@ function createRouter(options) {
         const filesView = result.records.map((record) => buildFileView(record, res.locals.baseUrl));
         const hasJars = filesView.some((file) => file.isJar);
 
-        res.set('Cache-Control', 'no-store');
         res.render('result', {
           files: filesView,
           hasJars,
@@ -310,7 +308,6 @@ function createRouter(options) {
     }
 
     const view = buildFileView(found.record, res.locals.baseUrl);
-    res.set('Cache-Control', 'no-store');
     res.render('download', {
       record: found.record,
       downloadUrl: view.downloadUrl,
@@ -448,7 +445,6 @@ function createRouter(options) {
     }
 
     res.status(status);
-    res.set('Cache-Control', 'no-store');
     res.render('error', {
       title: statusTitle(status),
       status,

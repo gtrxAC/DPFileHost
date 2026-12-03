@@ -22,7 +22,6 @@ function downloadHeaders(filename, contentType) {
   return {
     'Content-Type': contentType || mime.getMimeForFilename(filename),
     'Content-Disposition': contentDisposition(filename),
-    'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
   };
 }
