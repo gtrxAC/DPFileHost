@@ -26,19 +26,52 @@ const rateLimiter = createRateLimiter({
 });
 
 const app = createApp({ db, config, rateLimiter, logger });
-const server = app.listen(config.port, () => {
+const server = app.listen(config.port);
+
+let stopCleanup = function () {};
+let shuttingDown = false;
+let started = false;
+
+server.once('listening', () => {
+  started = true;
   logger.log('DP File Host is running on port ' + config.port + '. Open http://localhost:' + config.port + '/fh/');
 });
 
-const stopCleanup = startCleanup({
+server.on('error', (error) => {
+  if (shuttingDown) return;
+
+  if (started) {
+    logger.error('The HTTP server stopped because of an error:');
+  } else {
+    logger.error('Could not start the HTTP server on port ' + config.port + '.');
+  }
+
+  if (error && error.code === 'EADDRINUSE') {
+    logger.error(
+      'Port ' + config.port + ' is already in use. Stop the other process or set PORT to a different port.'
+    );
+  } else {
+    logger.error(error);
+  }
+
+  stopCleanup();
+
+  try {
+    db.close();
+  } catch (closeError) {
+    logger.error('Could not close the database after the startup failure:', closeError);
+  }
+
+  process.exit(1);
+});
+
+stopCleanup = startCleanup({
   db,
   config,
   rateLimiter,
   logger,
   intervalMs: config.cleanupIntervalMs,
 });
-
-let shuttingDown = false;
 
 function shutdown(signal) {
   if (shuttingDown) return;
