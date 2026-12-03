@@ -4,6 +4,7 @@ const multer = require('multer');
 const path = require('path');
 const crypto = require('crypto').webcrypto;
 const jadmaker2 = require('./jadmaker2');
+const permissions = require('./permissions.json');
 
 function getHost(req, res, next) {
     res.locals.host = req.get('host');  // you can replace this with your own domain if necessary
@@ -20,6 +21,17 @@ try {
 }
 catch (e) {}
 
+function permissionsAttributeFromBitfield(bitfield) {
+    let result = [];
+
+    Object.entries(permissions).forEach(([permKey, permValue], index) => {
+        if (index >= bitfield.length || bitfield[index] != "1") return;
+        result.concat(...permValue);
+    })
+
+    return result.join(", ");
+}
+
 function generateFileID() {
     const t9KeyFirstLetters = ['a', 'd', 'g', 'j', 'm', 'p', 't', 'w'];
     const existing = fs.readdirSync(uploadDir);
@@ -29,7 +41,8 @@ function generateFileID() {
         let id = '';
         let lastLetter = '';
 
-        // generate a 6-character ID where each letter is the first letter of a key on a T9 keypad, and the same letter cannot appear twice in a row
+        // generate a 6-character ID where each letter is the first letter of a
+        // key on a T9 keypad, and the same letter cannot appear twice in a row
         while (id.length < 6) {
             crypto.getRandomValues(randArr);
             const letter = t9KeyFirstLetters[randArr[0]%8];
@@ -67,28 +80,69 @@ function cleanup() {
 cleanup();
 setInterval(cleanup, 10*60*1000);
 
+function getAppPermissionsBitfield(req) {
+    req.appPermissionsBitfield = "";
+
+    Object.entries(permissions).forEach(([permKey, permValue]) => {
+        req.appPermissionsBitfield += (req.body["perm_" + permKey] ? "1" : "0");
+    })
+}
+
 const storage = multer.diskStorage({
     destination: uploadDir,
+
     filename: (req, file, cb) => {
-        cb(null, file.originalname + "_" + generateFileID() + "_" + oneHourFromNow().getTime());
+        const filename = file.originalname + "_" +
+            generateFileID() + "_" +
+            getAppPermissionsBitfield(req) + "_" +
+            oneHourFromNow().getTime();
+
+        cb(null, filename);
     }
 })
+
+// Upload fields (each permisssion category + file expiry time)
+const fieldNames = [
+    ...Object.keys(permissions).map(p => "perm_" + p),
+    "duration",
+];
+
+const fields = fieldNames.map(fieldName => ({
+    name: fieldName,
+    maxCount: 1
+}));
+
+// // and the file(s) that are being uploaded
+// fields.push({
+//     name: "file",
+//     maxCount: 10
+// });
+
 const upload = multer({
     storage,
-    limits: {fields: 0}
-});
+
+    // Allow fields for each permission + the expiry time
+    limits: { fields: fieldNames.length }
+})
+// .fields(fields);
+.any();
+
+const multerFields = multer().fields(fields);
 
 router.post("/fh",
-    upload.array('file', 10),
+    multerFields,
+    getAppPermissionsBitfield,
+    upload,
     getHost,
 
-    (err, req, res, next) => {
-        if (err.code == 'LIMIT_UNEXPECTED_FILE') {
-            res.status(400).send("The amount of uploaded files exceeds the limit of 10 files at a time.");
-        } else {
-            next(err);
-        }
-    },
+    // (err, req, res, next) => {
+    //     if (err.code == 'LIMIT_UNEXPECTED_FILE') {
+    //         res.status(400).send("The amount of uploaded files exceeds the limit of 10 files at a time.");
+    //     } else {
+    //         console.log(err.code);
+    //         next(err);
+    //     }
+    // },
 
     (req, res) => {
         let rateLimit = rateLimits.get(req.ip);
@@ -120,7 +174,8 @@ router.post("/fh",
         const expireAt = new Date();
         expireAt.setHours(new Date().getHours() + 1);
         
-        const twoDigit = (n) => n.toString().length == 1 ? '0' + n : n;
+        const twoDigit = (n) => (n.toString().length == 1) ? ('0' + n) : n;
+
         const expireHours = twoDigit(expireAt.getUTCHours());
         const expireMins = twoDigit(expireAt.getUTCMinutes());
         const expireSecs = twoDigit(expireAt.getUTCSeconds());

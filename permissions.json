@@ -1,0 +1,92 @@
+
+
+
+
+{
+    "HTTP": [
+        "javax.microedition.io.Connector.http",
+        "javax.microedition.io.Connector.https"
+    ],
+
+    "Socket": [
+        "javax.microedition.io.Connector.socket"
+    ],
+
+    "Read files": [
+        "javax.microedition.io.Connector.file.read"
+    ],
+
+    "Write files": [
+        "javax.microedition.io.Connector.file.write"
+    ],
+
+    "BT client": [
+        "javax.microedition.io.Connector.bluetooth.client"
+    ],
+
+    "BT server": [
+        "javax.microedition.io.Connector.bluetooth.server"
+    ],
+
+    "SMS": [
+        "javax.microedition.io.Connector.sms"
+    ],
+
+    "Voice recording": [
+        "javax.microedition.media.RecordControl.startRecord"
+    ],
+
+    "Camera": [
+        "javax.microedition.media.VideoControl.getSnapshot"
+    ],
+
+    "Datagram": [
+        "javax.microedition.io.Connector.datagram"
+    ],
+
+    "Datagram receiver": [
+        "javax.microedition.io.Connector.datagramreceiver"
+    ],
+
+    "Socket server": [
+        "javax.microedition.io.Connector.serversocket"
+    ],
+
+    "SSL socket": [
+        "javax.microedition.io.Connector.ssl"
+    ],
+
+    "Serial port": [
+        "javax.microedition.io.Connector.comm"
+    ],
+
+    "PushRegistry": [
+        "javax.microedition.io.PushRegistry"
+    ],
+
+    "PIM read-only": [
+        "javax.microedition.pim.PIM.contact.readwrite",
+        "javax.microedition.pim.PIM.event.readwrite",
+        "javax.microedition.pim.PIM.todo.readwrite"
+    ],
+
+    "PIM read-write": [
+        "javax.microedition.pim.PIM.contact.readonly",
+        "javax.microedition.pim.PIM.event.readonly",
+        "javax.microedition.pim.PIM.todo.readonly"
+    ],
+
+    "OBEX client": [
+        "javax.microedition.io.Connector.obex.client",
+        "javax.microedition.io.Connector.obex.client.tcp"
+    ],
+
+    "OBEX server": [
+        "javax.microedition.io.Connector.obex.server",
+        "javax.microedition.io.Connector.obex.server.tcp"
+    ],
+
+    "Cell broadcast": [
+        "javax.microedition.io.Connector.cbs.receive"
+    ]
+}
