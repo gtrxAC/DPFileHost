@@ -108,19 +108,16 @@ function statusTitle(status) {
 function defaultSuggestions(status) {
   switch (status) {
     case 400:
-      return [
-        'Check that at least one file is selected and that the form fields are valid.',
-        'Choose an expiry time of 15 minutes, 30 minutes, or 1 hour.',
-      ];
+    case 413: 
+      // These do not need suggestions, as the error message is already
+      // explanative enough for 413 (too large) and the error code 400 can
+      // happen for many unrelated reasons
+      return [];
+      
     case 404:
       return [
         'Check that the file ID in the link is correct.',
         'The file may have expired. Upload it again to get a new link.',
-      ];
-    case 413:
-      return [
-        'Upload fewer files or a smaller file.',
-        'The total limit is 10 MB across up to 10 files.',
       ];
     case 422:
       return [
