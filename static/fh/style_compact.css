@@ -1,0 +1,107 @@
+* {
+    font-family: sans-serif;
+}
+
+html, body {
+    background: #ffffff;
+    color: #000000;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-size: 12px;
+}
+
+.page {
+    width: 92%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 8px 0 24px 0;
+}
+
+h1 {
+    font-size: 1.5em;
+    margin: 0.4em 0;
+}
+h2 {
+    font-size: 1.2em;
+    margin: 0.4em 0;
+}
+h3 {
+    font-size: 1em;
+    margin: 0.4em 0;
+}
+
+p {
+    margin: 0.6em 0;
+}
+
+ol {
+    margin: 0.6em 0;
+    padding-left: 2em;
+}
+
+.heading {
+    text-align: center;
+}
+
+.center {
+    text-align: center;
+}
+
+.box {
+    border: 1px solid #888888;
+    padding: 0.2em 0.6em;
+    margin: 0.6em 0;
+    border-radius: 0.5em;
+}
+
+.filename {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+.setting {
+    margin: 10px 0;
+}
+
+.setting label {
+    margin-right: 6px;
+}
+
+.upload-form input[type="file"] {
+    border: 1px solid #888888;
+    padding: 1em;
+    margin: 8px 0;
+    border-radius: 0.5em;
+}
+
+.upload-form input[type="submit"],
+.settings-button {
+    margin: 2px;
+}
+
+.upload-form select {
+    margin: 4px 0;
+}
+
+.note {
+    color: #333333;
+}
+
+ul {
+    margin: 0.4em 0 0.4em 1.4em;
+    padding: 0;
+}
+
+code {
+    font-family: monospace;
+}
+
+.footer {
+    color: #555555;
+    text-align: center;
+    font-size: 0.8em;
+    padding: 1em;
+}
