@@ -19,6 +19,17 @@ const { utcExpiryLabel } = require('./lib/views');
 const JAD_MIME = 'text/vnd.sun.j2me.app-descriptor';
 const SAFE_EXTENSION = /^[a-z0-9]{1,12}$/i;
 
+function isModernUserAgent(userAgent) {
+  const ua = String(userAgent || '').toLowerCase();
+  return /linux|mac|windows|android/.test(ua) && !/windows (ce|mobile)/.test(ua);
+}
+
+function getStylesheet(req) {
+  return isModernUserAgent(req.headers['user-agent'])
+    ? '/fh/style.css'
+    : '/fh/style_compact.css';
+}
+
 function getBaseUrl(req, config) {
   if (config.baseUrl) return config.baseUrl;
 
@@ -181,6 +192,7 @@ function createRouter(options) {
 
   router.use((req, res, next) => {
     res.locals.baseUrl = getBaseUrl(req, config);
+    res.locals.stylesheet = getStylesheet(req);
     next();
   });
 
@@ -385,16 +397,8 @@ function createRouter(options) {
     });
   });
 
-  router.get('/fh/cert', (req, res, next) => {
-    res.sendFile(path.join(config.staticDir, 'fh', 'cert', 'index.html'), (error) => {
-      if (error) next(error);
-    });
-  });
-
-  router.get('/fh/cert/', (req, res, next) => {
-    res.sendFile(path.join(config.staticDir, 'fh', 'cert', 'index.html'), (error) => {
-      if (error) next(error);
-    });
+  router.get(['/fh/cert', '/fh/cert/'], (req, res) => {
+    res.render('cert');
   });
 
   router.get('/fh/install', (req, res) => {
@@ -488,4 +492,6 @@ module.exports = {
   createApp,
   createRouter,
   getBaseUrl,
+  isModernUserAgent,
+  getStylesheet,
 };

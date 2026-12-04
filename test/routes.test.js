@@ -13,7 +13,7 @@ const baseConfig = require('../lib/config');
 const { openDatabase } = require('../lib/db');
 const { createRateLimiter } = require('../lib/rate-limit');
 const { ensureDirectories } = require('../lib/cleanup');
-const { createApp } = require('../filehost');
+const { createApp, isModernUserAgent } = require('../filehost');
 
 const keyPath = path.join(__dirname, '..', 'exp.pem');
 const certPath = path.join(__dirname, '..', 'static', 'fh', 'exp.cer');
@@ -268,6 +268,37 @@ test('returns 429 with Retry-After when the rate limit is reached', async (t) =>
 
   assert.equal(Boolean(response.headers['retry-after']), true);
   assert.match(response.text, /upload limit/i);
+});
+
+test('detects modern user agents for stylesheet selection', () => {
+  assert.equal(isModernUserAgent('Mozilla/5.0 (X11; Linux x86_64)'), true);
+  assert.equal(isModernUserAgent('Mozilla/5.0 (Linux; Android 10)'), true);
+  assert.equal(isModernUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), true);
+  assert.equal(isModernUserAgent('Mozilla/4.0 (compatible; MSIE 6.0; Windows CE)'), false);
+  assert.equal(isModernUserAgent('Mozilla/4.0 (compatible; MSIE 6.0; Windows Mobile)'), false);
+  assert.equal(isModernUserAgent('Nokia6300/2.0'), false);
+});
+
+test('uses the compact stylesheet for non-modern user agents', async (t) => {
+  const { app } = setup(t);
+
+  const modern = await request(app)
+    .get('/fh/')
+    .set('User-Agent', 'Mozilla/5.0 (X11; Linux x86_64)')
+    .expect(200);
+  assert.match(modern.text, /href="\/fh\/style\.css"/);
+
+  const old = await request(app)
+    .get('/fh/')
+    .set('User-Agent', 'Mozilla/4.0 (compatible; MSIE 6.0; Windows CE)')
+    .expect(200);
+  assert.match(old.text, /href="\/fh\/style_compact\.css"/);
+
+  const cert = await request(app)
+    .get('/fh/cert')
+    .set('User-Agent', 'Nokia6300/2.0')
+    .expect(200);
+  assert.match(cert.text, /href="\/fh\/style_compact\.css"/);
 });
 
 test('serves the upload page and certificate pages', async (t) => {
