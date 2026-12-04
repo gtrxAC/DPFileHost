@@ -397,10 +397,8 @@ function createRouter(options) {
     });
   });
 
-  router.get('/fh/install', (req, res, next) => {
-    res.sendFile(path.join(config.staticDir, 'fh', 'install.html'), (error) => {
-      if (error) next(error);
-    });
+  router.get('/fh/install', (req, res) => {
+    res.render('install');
   });
 
   router.get('/fh/exp.cer', (req, res, next) => {
