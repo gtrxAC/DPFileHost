@@ -397,8 +397,10 @@ function createRouter(options) {
     });
   });
 
+  // Old route for cert download page - redirect to install guide
+  // which has the download link and the steps
   router.get(['/fh/cert', '/fh/cert/'], (req, res) => {
-    res.render('cert');
+    res.redirect("/fh/install");
   });
 
   router.get('/fh/install', (req, res) => {

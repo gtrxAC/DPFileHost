@@ -295,7 +295,7 @@ test('uses the compact stylesheet for non-modern user agents', async (t) => {
   assert.match(old.text, /href="\/fh\/style_compact\.css"/);
 
   const cert = await request(app)
-    .get('/fh/cert')
+    .get('/fh/install')
     .set('User-Agent', 'Nokia6300/2.0')
     .expect(200);
   assert.match(cert.text, /href="\/fh\/style_compact\.css"/);
@@ -307,9 +307,6 @@ test('serves the upload page and certificate pages', async (t) => {
   const upload = await request(app).get('/fh/').expect(200);
   assert.match(upload.text, /The Dumbphone File Host/);
   assert.match(upload.text, /up to 10 files \/ 10 MB total/);
-
-  const cert = await request(app).get('/fh/cert').expect(200);
-  assert.match(cert.text, /Darkman certificate/);
 
   const guide = await request(app).get('/fh/install').expect(200);
   assert.match(guide.text, /Installing signed J2ME apps/);
