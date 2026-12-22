@@ -407,12 +407,6 @@ function createRouter(options) {
     res.render('install');
   });
 
-  router.get('/fh/exp.cer', (req, res, next) => {
-    res.sendFile(path.join(config.staticDir, 'fh', 'exp.cer'), (error) => {
-      if (error) next(error);
-    });
-  });
-
   router.use((req, res, next) => {
     next(notFound('The requested page was not found.'));
   });
