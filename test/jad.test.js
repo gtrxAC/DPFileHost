@@ -61,6 +61,16 @@ test('createJad wraps long attributes', () => {
   }
 });
 
+test('createJad can leave long attributes on one line', () => {
+  const map = new Map();
+  map.set('MIDlet-Description', 'x'.repeat(150));
+  const output = jadmaker.createJad(map, { wrap: false });
+  const lines = output.split('\n').filter(Boolean);
+
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0], 'MIDlet-Description: ' + 'x'.repeat(150));
+});
+
 test('createJadFromJar sets size and URLs', () => {
   const { dir, jarPath } = makeJar(basicManifest);
   const output = jadmaker.createJadFromJar(jarPath, {

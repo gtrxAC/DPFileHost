@@ -2,12 +2,14 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
 const AdmZip = require('adm-zip');
 const request = require('supertest');
+const jadmaker = require('../jadmaker2');
 
 const baseConfig = require('../lib/config');
 const { openDatabase } = require('../lib/db');
@@ -142,6 +144,41 @@ test('generates JAD and signed JAD links for JAR uploads', async (t) => {
   assert.match(signed.text, /MIDlet-Certificate-1-1:/);
 });
 
+test('Samsung mode leaves long JAD lines unwrapped and uses the Samsung certificate', async (t) => {
+  const { app, db } = setup(t);
+  const longVendor = 'A very long vendor name that would normally be wrapped across multiple JAD lines';
+  const manifest =
+    'MIDlet-Name: Test App\r\n' +
+    'MIDlet-Version: 1.0\r\n' +
+    'MIDlet-Vendor: ' + longVendor + '\r\n' +
+    'MIDlet-1: Test, , Test\r\n';
+
+  const upload = await request(app)
+    .post('/fh')
+    .field('signingMode', 'samsung')
+    .attach('file', jarBuffer(manifest), 'app.jar')
+    .expect(200);
+  const id = upload.text.match(/https:\/\/files\.test\/([adgjmptw]{6})/)[1];
+
+  assert.equal(db.getFile(id).signingMode, 'samsung');
+
+  const jad = await request(app).get('/' + id + '.jad').expect(200);
+  assert.match(jad.text, new RegExp('^MIDlet-Vendor: ' + longVendor + '$', 'm'));
+
+  const signed = await request(app).get('/' + id + '.sjad').expect(200);
+  assert.match(signed.text, new RegExp('^MIDlet-Vendor: ' + longVendor + '$', 'm'));
+
+  const samsungCert = new crypto.X509Certificate(
+    fs.readFileSync(path.join(__dirname, '..', 'static', 'fh', 'exp2049.cer'))
+  ).raw.toString('base64');
+  const nokiaCert = new crypto.X509Certificate(
+    fs.readFileSync(certPath)
+  ).raw.toString('base64');
+  const parsed = jadmaker.parseJad(signed.text);
+  assert.equal(parsed.get('MIDlet-Certificate-1-1'), samsungCert);
+  assert.notEqual(parsed.get('MIDlet-Certificate-1-1'), nokiaCert);
+});
+
 test('serves an uploaded JAD as-is and rejects a signed variant', async (t) => {
   const { app } = setup(t);
   const jadText = 'MIDlet-Name: Uploaded\nMIDlet-Jar-URL: https://example.test/app.jar\n';
@@ -226,6 +263,18 @@ test('rejects an invalid duration', async (t) => {
     .expect(400);
 
   assert.match(response.text, /expiry time/i);
+});
+
+test('rejects an invalid signing mode', async (t) => {
+  const { app } = setup(t);
+
+  const response = await request(app)
+    .post('/fh')
+    .field('signingMode', 'invalid')
+    .attach('file', Buffer.from('hello'), 'hello.txt')
+    .expect(400);
+
+  assert.match(response.text, /signing mode/i);
 });
 
 test('rejects a request without a file', async (t) => {

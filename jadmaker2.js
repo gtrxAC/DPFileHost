@@ -101,12 +101,12 @@ function parseJad(input) {
   return result;
 }
 
-function createJad(attributes) {
+function createJad(attributes, options) {
+  const wrap = !options || options.wrap !== false;
   let result = '';
 
   for (const [key, rawValue] of attributes) {
     const value = String(rawValue);
-    let available = 70 - key.length - 2; // key, colon, and separating space
     result += key + ':';
 
     if (value.length === 0) {
@@ -114,6 +114,12 @@ function createJad(attributes) {
       continue;
     }
 
+    if (!wrap) {
+      result += ' ' + value + '\n';
+      continue;
+    }
+
+    let available = 70 - key.length - 2; // key, colon, and separating space
     let remaining = value;
     while (remaining.length > 0) {
       result += ' ' + remaining.slice(0, available) + '\n';
@@ -151,6 +157,7 @@ function normalizeCertificate(certificate) {
  *   permissions   - permission patterns to merge into MIDlet-Permissions-Opt
  *   privateKey    - PEM private key (Buffer or string)
  *   certificate   - certificate (Buffer of DER, PEM string, or base64 string)
+ *   wrap          - wrap long attributes at 70 columns (default true)
  */
 function createJadFromJar(jarPath, options) {
   const settings = options || {};
@@ -194,7 +201,7 @@ function createJadFromJar(jarPath, options) {
     manifest.set('MIDlet-Certificate-1-1', normalizeCertificate(settings.certificate));
   }
 
-  return createJad(manifest);
+  return createJad(manifest, { wrap: settings.wrap });
 }
 
 module.exports = {

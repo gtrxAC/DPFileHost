@@ -12,6 +12,7 @@ function record(overrides) {
       originalName: 'file.txt',
       size: 10,
       permissions: ['http'],
+      signingMode: 'nokia',
       expiresAt: Date.now() + 60000,
       createdAt: Date.now(),
     },
@@ -30,6 +31,14 @@ test('database stores and retrieves file records', () => {
 
   db.deleteFile(item.id);
   assert.equal(db.getFile(item.id), null);
+  db.close();
+});
+
+test('database stores a samsung signing mode', () => {
+  const db = openDatabase({ path: ':memory:' });
+  db.insertFile(record({ signingMode: 'samsung' }));
+
+  assert.equal(db.getFile('adgjmj').signingMode, 'samsung');
   db.close();
 });
 
